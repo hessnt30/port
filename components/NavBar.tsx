@@ -5,12 +5,30 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const links = [
-  { href: "#work", id: "work", label: "Work" },
   { href: "#about", id: "about", label: "About" },
+  { href: "#projects", id: "projects", label: "Projects" },
   { href: "#contact", id: "contact", label: "Contact" },
 ] as const;
 
-const sectionIds = ["home", ...links.map((link) => link.id)];
+const sectionIds = links.map((link) => link.id);
+
+function isSectionId(id: string): id is (typeof sectionIds)[number] {
+  return (sectionIds as readonly string[]).includes(id);
+}
+
+function sectionAtScroll() {
+  const midpoint = window.innerHeight * 0.45;
+  let current: (typeof sectionIds)[number] = sectionIds[0];
+
+  for (const id of sectionIds) {
+    const section = document.getElementById(id);
+    if (!section) continue;
+    const rect = section.getBoundingClientRect();
+    if (rect.top <= midpoint) current = id;
+  }
+
+  return current;
+}
 
 function navOffset(header: HTMLElement | null) {
   return header?.getBoundingClientRect().height ?? 0;
@@ -39,7 +57,7 @@ function scrollToSection(
 }
 
 export default function NavBar() {
-  const [active, setActive] = useState("home");
+  const [active, setActive] = useState("about");
   const headerRef = useRef<HTMLElement>(null);
 
   const syncNavOffset = useCallback(() => {
@@ -84,42 +102,40 @@ export default function NavBar() {
   }, [syncNavOffset]);
 
   useEffect(() => {
-    const nodes = sectionIds
-      .map((id) => document.getElementById(id))
-      .filter((section): section is HTMLElement => Boolean(section));
+    let frame = 0;
 
-    if (nodes.length === 0) return;
+    const syncActive = () => {
+      frame = 0;
+      setActive(sectionAtScroll());
+    };
 
-    const offset = navOffset(headerRef.current);
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(syncActive);
+    };
 
-        if (visible?.target.id) {
-          setActive(visible.target.id);
-        }
-      },
-      {
-        rootMargin: `-${Math.round(offset)}px 0px -45% 0px`,
-        threshold: [0.1, 0.35, 0.6],
-      },
-    );
+    frame = window.requestAnimationFrame(syncActive);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scrollend", onScroll);
+    window.addEventListener("resize", onScroll);
 
-    nodes.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scrollend", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
   useEffect(() => {
     const onHash = () => {
-      const id = window.location.hash.replace("#", "") || "home";
-      if (!sectionIds.includes(id)) return;
+      const id = window.location.hash.replace("#", "") || "about";
+      if (!isSectionId(id)) return;
       goTo(id);
     };
 
     const initialId = window.location.hash.replace("#", "");
-    if (initialId && sectionIds.includes(initialId)) {
+    if (initialId && isSectionId(initialId)) {
       goTo(initialId, true);
     }
 
@@ -139,16 +155,13 @@ export default function NavBar() {
     >
       <nav
         aria-label="Primary"
-        className="pointer-events-auto flex h-11 items-center rounded-full border border-foreground/10 bg-background/70 px-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.08)] backdrop-blur-2xl"
+        className="pointer-events-auto flex h-11 items-center rounded-full border border-foreground/10 bg-background/60 px-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.08)] backdrop-blur-md"
       >
         <Link
-          href="#home"
-          aria-label="Home"
-          aria-current={active === "home" ? "page" : undefined}
-          onClick={(event) => onNavClick(event, "home")}
-          className={`flex size-8 items-center justify-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-            active === "home" ? "bg-foreground/10" : "hover:bg-foreground/5"
-          }`}
+          href="#about"
+          aria-label="About"
+          onClick={(event) => onNavClick(event, "about")}
+          className="flex size-8 items-center justify-center rounded-full transition-colors duration-200 hover:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           <Image
             src="/apple-touch-icon.png"

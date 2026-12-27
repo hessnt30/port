@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720"><g opacity="1.00">
+  <g>
+    <ellipse cx="800" cy="548" rx="78" ry="22" fill="#d2d2d7" stroke="#1d1d1f" stroke-width="6" />
+    <rect x="722" y="500" width="156" height="48" fill="#e8e8ed" stroke="#1d1d1f" stroke-width="6" />
+    <ellipse cx="800" cy="500" rx="78" ry="22" fill="#f5f5f7" stroke="#1d1d1f" stroke-width="6" />
+    <ellipse cx="708" cy="468" rx="36" ry="14" fill="#d2d2d7" stroke="#1d1d1f" stroke-width="5" />
+    <ellipse cx="896" cy="462" rx="42" ry="12" fill="#c7c7cc" stroke="#1d1d1f" stroke-width="5" />
+    <line x1="730" y1="487.3501624268541" x2="772" y2="517.3501624268541" stroke="#1d1d1f" stroke-width="6" stroke-linecap="round" />
+    <line x1="870" y1="462.6498375731459" x2="828" y2="492.6498375731459" stroke="#1d1d1f" stroke-width="6" stroke-linecap="round" />
+  </g></g>
+  <ellipse cx="800" cy="604" rx="90" ry="10" fill="rgba(0,0,0,0.06)" />
+  <g fill="none" stroke="#1d1d1f" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="762.0,600.0 800.0,460.0 838.0,600.0" />
+    <polyline points="800.0,332.0 800.0,460.0" />
+    <polyline points="800.0,360.0 750.9,394.4 794.7,427.6" />
+    <polyline points="800.0,360.0 849.1,394.4 805.3,427.6" />
+  </g>
+  <circle cx="800" cy="296" r="34" fill="#fff" stroke="#1d1d1f" stroke-width="10" />
+  <path d="M 788 304 Q 800 314 812 304" fill="none" stroke="#1d1d1f" stroke-width="5" stroke-linecap="round" />
+  <text x="24" y="698" font-family="monospace" font-size="16" fill="#86868b">placeholder · music 22/40</text>
+</svg>
