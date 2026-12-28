@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <ellipse cx="800" cy="604" rx="90" ry="10" fill="rgba(0,0,0,0.06)" />
+  <g fill="none" stroke="#1d1d1f" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="762.0,600.0 800.0,460.0 838.0,600.0" />
+    <polyline points="800.0,332.0 800.0,460.0" />
+    <polyline points="800.0,360.0 764.4,408.3 740.0,457.6" />
+    <polyline points="800.0,360.0 807.1,419.6 785.7,470.3" />
+  </g>
+  <circle cx="800" cy="296" r="34" fill="#fff" stroke="#1d1d1f" stroke-width="10" />
+  <path d="M 788 304 Q 800 314 812 304" fill="none" stroke="#1d1d1f" stroke-width="5" stroke-linecap="round" />
+  <g transform="translate(853.3 288.3) rotate(197.3)">
+    <ellipse rx="28.7" ry="13.7" fill="#8a4b2a" stroke="#5c2f17" stroke-width="2.8" />
+    <g stroke="#fff" stroke-width="2.2" stroke-linecap="round">
+      <line x1="-12.1" y1="0" x2="12.1" y2="0" /><line x1="-6.6" y1="-2.7" x2="-6.6" y2="2.7" /><line x1="0.0" y1="-2.7" x2="0.0" y2="2.7" /><line x1="6.6" y1="-2.7" x2="6.6" y2="2.7" />
+    </g>
+  </g>
+  <text x="24" y="698" font-family="monospace" font-size="16" fill="#86868b">placeholder · throw 22/40</text>
+</svg>
