@@ -17,7 +17,19 @@ type BaseScene = SceneTiming & {
 
 export type FramesScene = BaseScene & {
   kind: "frames";
-  idle: { frames: string[]; fps: number; crossfade?: boolean };
+  idle: {
+    frames: string[];
+    fps: number;
+    crossfade?: boolean;
+    /** Play every frame once, then loop from this 0-based index. */
+    introLoopFrom?: number;
+    /** Last 0-based idle frame in the loop. Defaults to the last idle frame. */
+    introLoopTo?: number;
+    /** Frame to ease toward before the transition. Defaults to the first idle frame. */
+    settleTo?: string;
+    /** When false, the idle clip keeps playing until the scroll transition starts. */
+    settle?: boolean;
+  };
   /** Scrubbed by scroll into the next scene. */
   transition?: {
     frames: string[];
@@ -45,10 +57,10 @@ export const FRAME: FrameSpec = {
 /** Scroll distance per scene, in viewport heights. */
 export const SLICE_VH = 150;
 
-function seq(dir: string, count: number, ext = "svg") {
+function finalFrames(dir: string, count: number) {
   return Array.from(
     { length: count },
-    (_, i) => `/story/${dir}/${String(i + 1).padStart(3, "0")}.${ext}`,
+    (_, i) => `/story/final/${dir}/${i + 1}.png`,
   );
 }
 
@@ -56,28 +68,39 @@ export const scenes: Scene[] = [
   {
     id: "hello",
     kind: "frames",
-    idle: { frames: seq("placeholder/wave", 3), fps: 5 },
-    transition: { frames: seq("placeholder/catch", 36) },
+    idle: {
+      frames: [
+        "/story/final/wave/1.png",
+        "/story/final/wave/2.png",
+        "/story/final/wave/3.png",
+      ],
+      fps: 5,
+    },
+    transition: {
+      frames: finalFrames("catch", 19),
+    },
     copy: {
       eyebrow: "Hi, I'm",
       title: "Nick Hess",
       body: "I build clean, thoughtful things for the web, and I'm rarely sitting still. Scroll to see what I'm into.",
       link: { href: "#contact", label: "Say hello" },
-      avatar: "/selfie.jpg",
+      // avatar: "/selfie.jpg",
     },
   },
   {
     id: "football",
     kind: "frames",
-    idle: { frames: seq("placeholder/hold", 2), fps: 1.6, crossfade: true },
+    idle: {
+      frames: ["/story/final/hold/1.png", "/story/final/hold/2.png"],
+      fps: 1.6,
+    },
     transition: {
-      frames: seq("placeholder/throw", 40),
-      handoff: { x: 760 / 1280, y: 300 / 720, r: 90 / 720 },
+      frames: finalFrames("throw", 21),
     },
     copy: {
       title: "Football, every day.",
-      body: "Football is my favorite way to switch off. I liked it enough to build an app around it.",
-      link: { href: "#projects", label: "See my football app" },
+      body: "Football is one of my favorite ways to switch off. I liked it enough to build an app around it.",
+      link: { href: "#projects", label: "See my fantasy football trade analyzer" },
     },
   },
   {
@@ -87,24 +110,35 @@ export const scenes: Scene[] = [
     copy: {
       title: "Modeled, printed, taken apart.",
       body: "I design parts in CAD and print them. Here's one of mine, exploded so you can see how it fits together.",
-      link: { href: "#projects", label: "Explore the 3D repo" },
+      link: { href: "#projects", label: "Explore my favorite 3D parts" },
     },
   },
   {
     id: "music",
     kind: "frames",
-    idle: { frames: seq("placeholder/guitar", 4), fps: 5 },
-    transition: { frames: seq("placeholder/music", 40) },
+    idle: {
+      frames: finalFrames("guitar", 25),
+      fps: 10,
+      introLoopFrom: 9,
+      introLoopTo: 22,
+      settle: false,
+    },
+    transition: {
+      frames: Array.from(
+        { length: 10 },
+        (_, i) => `/story/final/guitar/${10 - i}.png`,
+      ),
+    },
     copy: {
       title: "Guitar, drums, and songs.",
       body: "I play guitar and drums, and I like writing and recording songs.",
-      link: { href: "#projects", label: "Listen to what I've made" },
+      link: { href: "#projects", label: "Check out PiHero" },
     },
   },
   {
     id: "code",
     kind: "frames",
-    idle: { frames: seq("placeholder/code", 4), fps: 6 },
+    idle: { frames: finalFrames("code", 7), fps: 2 },
     copy: {
       title: "I build for the web.",
       body: "Everything ties back to building things people enjoy using, this site included.",

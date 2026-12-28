@@ -5,7 +5,7 @@ import { FormEvent, useState } from "react";
 type Status = "idle" | "sending" | "sent" | "error";
 
 const fieldClass =
-  "mt-2 w-full rounded-2xl border border-foreground/10 bg-background px-4 py-3 text-base text-foreground outline-none transition-colors placeholder:text-secondary/70 focus:border-primary/50 focus:ring-2 focus:ring-primary/20";
+  "mt-2 w-full rounded-full border border-white/80 bg-black/45 px-4 py-3 text-base text-white outline-none transition-colors placeholder:text-white/70 focus:border-white focus:ring-2 focus:ring-white";
 
 export default function ContactForm() {
   const [status, setStatus] = useState<Status>("idle");
@@ -34,7 +34,9 @@ export default function ContactForm() {
 
       if (!response.ok) {
         setStatus("error");
-        setError(result.error || "The message could not be sent. Please try again.");
+        setError(
+          result.error || "The message could not be sent. Please try again.",
+        );
         return;
       }
 
@@ -48,7 +50,7 @@ export default function ContactForm() {
 
   if (status === "sent") {
     return (
-      <p className="mt-8 text-lg text-secondary" role="status">
+      <p className="mt-8 text-lg text-white" role="status">
         Thanks. Your message is on its way.
       </p>
     );
@@ -56,7 +58,7 @@ export default function ContactForm() {
 
   return (
     <form onSubmit={onSubmit} className="relative mt-10 text-left">
-      <label className="block text-sm font-medium text-foreground">
+      <label className="block text-sm font-medium text-white">
         Name
         <input
           className={fieldClass}
@@ -68,7 +70,7 @@ export default function ContactForm() {
         />
       </label>
 
-      <label className="mt-5 block text-sm font-medium text-foreground">
+      <label className="mt-5 block text-sm font-medium text-white">
         Email
         <input
           className={fieldClass}
@@ -80,17 +82,21 @@ export default function ContactForm() {
         />
       </label>
 
-      <label className="mt-5 block text-sm font-medium text-foreground">
+      <label className="mt-5 block text-sm font-medium text-white">
         Message
         <textarea
-          className={`${fieldClass} min-h-36 resize-y`}
+          className={`${fieldClass} !rounded-2xl min-h-36 resize-y`}
           name="message"
           required
           maxLength={5000}
         />
       </label>
 
-      <div className="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
+      <div
+        className="absolute -left-[9999px] h-0 w-0 overflow-hidden"
+        aria-hidden="true"
+        inert
+      >
         <label>
           Company
           <input type="text" name="company" tabIndex={-1} autoComplete="off" />
@@ -98,7 +104,7 @@ export default function ContactForm() {
       </div>
 
       {status === "error" && (
-        <p className="mt-4 text-sm text-red-600" role="alert">
+        <p className="mt-4 text-sm text-red-200" role="alert">
           {error}
         </p>
       )}
@@ -106,7 +112,7 @@ export default function ContactForm() {
       <button
         type="submit"
         disabled={status === "sending"}
-        className="mt-7 inline-flex items-center gap-2 text-base font-medium text-primary transition-opacity hover:opacity-70 disabled:opacity-50"
+        className="mt-7 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-white px-5 py-2.5 text-base font-medium text-black transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black focus-visible:outline-none disabled:opacity-50"
       >
         {status === "sending" ? "Sending..." : "Send message"}
         <span aria-hidden="true">&rarr;</span>

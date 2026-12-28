@@ -13,12 +13,16 @@ import {
 import FrameCanvas from "./FrameCanvas";
 import SceneCopy from "./SceneCopy";
 import StoryFallback from "./StoryFallback";
+import AlbumMarks from "./AlbumMarks";
+import TeamMarks from "./TeamMarks";
+import TechMarks from "./TechMarks";
 import { SLICE_VH, scenes } from "./scenes";
-import { resolve, smoothstep, stageLayers } from "./timeline";
+import { resolve, stageLayers } from "./timeline";
 
 const ModelScene = dynamic(() => import("./ModelScene"), { ssr: false });
 
 const modelIndex = scenes.findIndex((scene) => scene.kind === "model");
+const HINT_IDLE_MS = 3500;
 
 export default function ScrollStory() {
   const reduceMotion = useReducedMotion();
@@ -47,7 +51,7 @@ function AnimatedStory() {
     progress,
     (p) => stageLayers(resolve(p, scenes), scenes).model,
   );
-  const hintOpacity = useTransform(progress, (p) => 1 - smoothstep(0, 0.12, p));
+  const [hintOn, setHintOn] = useState(true);
 
   // Mount the 3D scene once the visitor gets close, and only render it while it can be seen.
   const [modelMounted, setModelMounted] = useState(false);
@@ -63,6 +67,33 @@ function AnimatedStory() {
     const raf = requestAnimationFrame(() => syncModel(progress.get()));
     return () => cancelAnimationFrame(raf);
   }, [progress, syncModel]);
+
+  useEffect(() => {
+    let lastMove = performance.now();
+    let frame = 0;
+
+    const markMove = () => {
+      lastMove = performance.now();
+    };
+
+    const syncHint = () => {
+      const raw = scrollYProgress.get();
+      const p = raw * scenes.length;
+      const pt = resolve(Math.min(p, scenes.length - 0.0001), scenes);
+      const atStart = raw < 0.02;
+      const idle = performance.now() - lastMove > HINT_IDLE_MS;
+      const next = atStart || pt.phase === "transition" || idle;
+      setHintOn((current) => (current === next ? current : next));
+      frame = requestAnimationFrame(syncHint);
+    };
+
+    window.addEventListener("scroll", markMove, { passive: true });
+    frame = requestAnimationFrame(syncHint);
+    return () => {
+      window.removeEventListener("scroll", markMove);
+      cancelAnimationFrame(frame);
+    };
+  }, [scrollYProgress]);
 
   return (
     <section
@@ -95,16 +126,39 @@ function AnimatedStory() {
           </motion.div>
         )}
 
+        <TeamMarks progress={progress} />
+        <AlbumMarks progress={progress} />
+        <TechMarks progress={progress} />
+
         <SceneCopy progress={progress} scenes={scenes} />
 
         <motion.div
           aria-hidden="true"
-          style={{ opacity: hintOpacity }}
-          className="pointer-events-none absolute right-8 bottom-8 z-10 hidden flex-col items-center gap-3 text-[11px] tracking-[0.25em] text-secondary uppercase md:flex"
+          initial={false}
+          animate={{ opacity: hintOn ? 1 : 0 }}
+          transition={{ duration: 0.35, ease: "easeOut" }}
+          className="pointer-events-none absolute right-5 bottom-[46%] z-10 flex flex-col items-center gap-2 text-[11px] tracking-[0.25em] text-secondary uppercase md:right-8 md:bottom-8 md:gap-3"
         >
           Scroll
           <span className="story-scroll-hint block h-10 w-px bg-secondary/50" />
         </motion.div>
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1 bg-secondary/25"
+        >
+          <motion.div
+            className="h-full origin-left bg-primary"
+            style={{ scaleX: scrollYProgress }}
+          />
+          {scenes.slice(1).map((scene, index) => (
+            <span
+              key={scene.id}
+              className="absolute top-0 h-full w-px bg-background"
+              style={{ left: `${((index + 1) / scenes.length) * 100}%` }}
+            />
+          ))}
+        </div>
       </div>
     </section>
   );
