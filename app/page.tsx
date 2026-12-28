@@ -1,5 +1,7 @@
 import Image from "next/image";
 import ContactForm from "@/components/ContactForm";
+import ProjectGrid from "@/components/ProjectGrid";
+import SocialLinks from "@/components/SocialLinks";
 import ScrollStory from "@/components/story/ScrollStory";
 
 const projects = [
@@ -9,8 +11,33 @@ const projects = [
     host: "qr.nick-hess.com",
     description:
       "A simple QR code generator I made for myself. The free ones I found all wanted an email signup.",
+    preview: "qr",
     image: "/projects/qr-generator.png",
     imageAlt: "QR Code Generator with a code for nick-hess.com",
+  },
+  {
+    name: "PiHero",
+    href: "https://pihero.nick-hess.com/",
+    host: "pihero.nick-hess.com",
+    description:
+      "A guitar hero clone made for on-the-go playing with friends. It runs on a Raspberry Pi and uses USB controllers to play. It works with guitars and drums.",
+    preview: "pihero",
+  },
+  {
+    name: "BlockOps",
+    href: "https://blockops.nick-hess.com/",
+    host: "blockops.nick-hess.com",
+    description:
+      "I've always enjoyed hosting my own Minecraft servers, so I built a web interface to manage them. It's a work in progress, but it's a fun way to manage my servers. I use it with TailScale to access my server from anywhere.",
+    preview: "blockops",
+  },
+  {
+    name: "Fantasy Football Trade Analyzer",
+    href: "https://fantasy.nick-hess.com/",
+    host: "fantasy.nick-hess.com",
+    description:
+      "As a newby to fantasy football, I want to make sure I'm not getting fleeced in my trades. I built a tool to help me analyze them.",
+    preview: "fantasy",
   },
 ] as const;
 
@@ -21,72 +48,55 @@ export default function Home() {
 
       <section
         id="projects"
-        className="flex min-h-screen items-center justify-center px-6 py-24 pt-[var(--nav-offset)]"
+        className="relative flex min-h-screen flex-col px-6 pt-[calc(var(--nav-offset)+1.5rem)] pb-8"
       >
-        <div className="w-full max-w-4xl">
-          <div className="text-center">
-            <h2 className="text-4xl font-semibold tracking-tight text-foreground md:text-5xl">
-              Projects
-            </h2>
+        <div className="absolute inset-0 z-0 overflow-hidden">
+          <div className="absolute -bottom-6 -left-6 -right-6 -top-6">
+            <Image
+              src="/projects_bg1.PNG"
+              alt=""
+              fill
+              className="object-cover blur-[2px]"
+            />
           </div>
+        </div>
+        <div aria-hidden="true" className="absolute inset-0 z-0 bg-black/35" />
+        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col">
+          <h2 className="text-4xl font-semibold tracking-tight text-white md:text-5xl">
+            Personal Projects
+          </h2>
 
-          <ul className="mt-14 grid gap-6">
-            {projects.map((project) => (
-              <li key={project.href}>
-                <a
-                  href={project.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group grid overflow-hidden rounded-3xl border border-foreground/10 bg-background transition-[border-color,box-shadow] duration-300 hover:border-foreground/20 hover:shadow-[0_18px_50px_rgba(0,0,0,0.06)] md:grid-cols-[1.15fr_1fr]"
-                >
-                  <span className="relative block aspect-[16/10] overflow-hidden bg-[#e5e7eb]">
-                    <Image
-                      src={project.image}
-                      alt={project.imageAlt}
-                      fill
-                      sizes="(min-width: 768px) 28rem, 100vw"
-                      className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
-                    />
-                  </span>
-                  <span className="flex flex-col justify-center px-7 py-8 md:px-10 md:py-10">
-                    <span className="block text-3xl font-semibold tracking-tight text-foreground">
-                      {project.name}
-                    </span>
-                    <span className="mt-3 block text-base leading-relaxed text-secondary">
-                      {project.description}
-                    </span>
-                    <span className="mt-7 inline-flex items-center gap-2 text-base font-medium text-primary">
-                      Visit {project.host}
-                      <span
-                        aria-hidden="true"
-                        className="transition-transform duration-300 motion-safe:group-hover:translate-x-0.5"
-                      >
-                        &rarr;
-                      </span>
-                    </span>
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <ProjectGrid projects={projects} />
         </div>
       </section>
 
       <section
         id="contact"
-        className="flex min-h-screen items-center justify-center px-6 pt-[var(--nav-offset)]"
+        aria-labelledby="contact-heading"
+        className="relative flex min-h-screen items-center justify-center bg-black px-6 py-10 pt-[calc(var(--nav-offset)+1.5rem)]"
       >
-        <div className="w-full max-w-xl">
+        <Image
+          src="/contact_form_bg1.JPG"
+          alt=""
+          fill
+          className="object-cover"
+        />
+        <div aria-hidden="true" className="absolute inset-0 bg-black/65" />
+        <div className="relative z-10 w-full max-w-xl">
           <div className="text-center">
-            <h2 className="text-4xl font-semibold tracking-tight text-foreground md:text-5xl">
+            <h2
+              id="contact-heading"
+              className="text-4xl font-semibold tracking-tight text-white md:text-5xl"
+            >
               Get in touch
             </h2>
             <a
               href="mailto:nicholashess0129@gmail.com"
-              className="mt-4 inline-block text-lg text-secondary transition-colors hover:text-primary"
+              className="mt-4 inline-block text-lg text-white underline decoration-white/70 underline-offset-4 transition-opacity hover:opacity-80"
             >
               nicholashess0129@gmail.com
             </a>
+            <SocialLinks className="mt-6" />
           </div>
           <ContactForm />
         </div>

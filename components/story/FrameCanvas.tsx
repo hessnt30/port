@@ -5,7 +5,9 @@ import type { MotionValue } from "motion/react";
 import { FRAME, type Scene } from "./scenes";
 import {
   IDLE_SETTLE,
+  containRect,
   coverRect,
+  introThenLoop,
   pingPong,
   resolve,
   smoothstep,
@@ -40,15 +42,25 @@ function loadOrder(scenes: Scene[]) {
   return [...new Set(urls)];
 }
 
+function frameSize(frame: Frame) {
+  return "naturalWidth" in frame
+    ? { width: frame.naturalWidth, height: frame.naturalHeight }
+    : { width: frame.width, height: frame.height };
+}
+
 function idleLayers(
   idle: Extract<Scene, { kind: "frames" }>["idle"],
   timeSec: number,
 ): Layer[] {
-  const { frames, fps, crossfade } = idle;
-  const current = frames[pingPong(timeSec, fps, frames.length)];
+  const { frames, fps, crossfade, introLoopFrom, introLoopTo } = idle;
+  const indexAt = (time: number) =>
+    introLoopFrom == null
+      ? pingPong(time, fps, frames.length)
+      : introThenLoop(time, fps, frames.length, introLoopFrom, introLoopTo);
+  const current = frames[indexAt(timeSec)];
   if (!crossfade) return [{ url: current, alpha: 1 }];
 
-  const next = frames[pingPong(timeSec + 1 / fps, fps, frames.length)];
+  const next = frames[indexAt(timeSec + 1 / fps)];
   const mix = smoothstep(0.55, 1, (timeSec * fps) % 1);
   return [
     { url: current, alpha: 1 },
@@ -57,7 +69,12 @@ function idleLayers(
 }
 
 /** Which frames to draw (bottom to top) for a point on the story timeline. */
-function pickLayers(pt: StoryPoint, scenes: Scene[], timeSec: number): Layer[] {
+function pickLayers(
+  pt: StoryPoint,
+  scenes: Scene[],
+  timeSec: number,
+  introElapsed: number | null,
+): Layer[] {
   const scene = scenes[pt.scene];
 
   if (scene.kind === "model") {
@@ -72,11 +89,20 @@ function pickLayers(pt: StoryPoint, scenes: Scene[], timeSec: number): Layer[] {
     return [{ url: frames[Math.round(pt.t * (frames.length - 1))], alpha: 1 }];
   }
 
-  const layers = idleLayers(scene.idle, timeSec);
-  // Ease back to the first idle frame (the transition's starting pose) before scrubbing begins.
-  if (scene.transition && pt.phase === "hold") {
+  const idleTime =
+    scene.idle.introLoopFrom != null && introElapsed != null
+      ? introElapsed
+      : timeSec;
+  const layers = idleLayers(scene.idle, idleTime);
+  // Ease toward the transition's starting pose before scrubbing begins.
+  if (scene.transition && pt.phase === "hold" && scene.idle.settle !== false) {
     const settle = smoothstep(IDLE_SETTLE, 1, pt.t);
-    if (settle > 0) layers.push({ url: scene.idle.frames[0], alpha: settle });
+    if (settle > 0) {
+      layers.push({
+        url: scene.idle.settleTo ?? scene.idle.frames[0],
+        alpha: settle,
+      });
+    }
   }
   return layers;
 }
@@ -110,6 +136,8 @@ export default function FrameCanvas({
     let raf = 0;
     let width = 0;
     let height = 0;
+    let introScene = -1;
+    let introStart = 0;
 
     // Falls back to the nearest loaded frame of the same sequence while frames stream in.
     const source = (url: string) => {
@@ -141,7 +169,19 @@ export default function FrameCanvas({
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw);
       const pt = resolve(progress.get(), scenes);
-      const layers = pickLayers(pt, scenes, now / 1000)
+      const scene = scenes[pt.scene];
+      const wantsIntro =
+        scene.kind === "frames" && scene.idle.introLoopFrom != null;
+      if (wantsIntro) {
+        if (introScene !== pt.scene) {
+          introScene = pt.scene;
+          introStart = now;
+        }
+      } else {
+        introScene = -1;
+      }
+      const introElapsed = wantsIntro ? (now - introStart) / 1000 : null;
+      const layers = pickLayers(pt, scenes, now / 1000, introElapsed)
         .map((layer) => ({ ...layer, src: source(layer.url) }))
         .filter((layer) => layer.src && layer.alpha > 0.002);
 
@@ -152,8 +192,21 @@ export default function FrameCanvas({
       lastKey = key;
 
       ctx.clearRect(0, 0, width, height);
-      const rect = coverRect(FRAME, width, height);
       for (const layer of layers) {
+        const size = frameSize(layer.src!.frame);
+        const portrait = size.height > size.width;
+        const spec = portrait
+          ? {
+              ...size,
+              focusX: width < 768 ? 0.5 : 0.82,
+              focusY: 0.5,
+            }
+          : FRAME;
+        const mobile = width < 768;
+        const rect = portrait
+          ? containRect(spec, width, mobile ? height * 0.56 : height)
+          : coverRect(spec, width, height);
+        if (portrait && mobile) rect.y += height * 0.06;
         ctx.globalAlpha = layer.alpha;
         ctx.drawImage(layer.src!.frame, rect.x, rect.y, rect.w, rect.h);
       }

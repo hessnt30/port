@@ -69,6 +69,33 @@ export function pingPong(timeSec: number, fps: number, n: number) {
   return k < n ? k : 2 * n - 2 - k;
 }
 
+/** Idle loop in filename order: 0,1,...,n-1,0,1,... */
+export function loopFrames(timeSec: number, fps: number, n: number) {
+  if (n < 2) return 0;
+  return Math.floor(timeSec * fps) % n;
+}
+
+/**
+ * Play every frame once, then loop from `loopFrom` through `loopTo`.
+ * Both bounds are 0-based and inclusive. `loopTo` defaults to the last frame.
+ */
+export function introThenLoop(
+  timeSec: number,
+  fps: number,
+  n: number,
+  loopFrom: number,
+  loopTo = n - 1,
+) {
+  if (n < 2) return 0;
+  const introFrames = n;
+  const step = Math.floor(timeSec * fps);
+  if (step < introFrames) return step;
+  const start = clamp(loopFrom, 0, n - 1);
+  const end = clamp(loopTo, start, n - 1);
+  const loopCount = end - start + 1;
+  return start + loopFrames(timeSec - introFrames / fps, fps, loopCount);
+}
+
 /** How visible the photo canvas and the 3D layer are at a given point. */
 export function stageLayers(pt: StoryPoint, scenes: readonly SceneTiming[]) {
   const current = scenes[pt.scene];
@@ -96,9 +123,12 @@ export function copyVisibility(index: number, pt: StoryPoint) {
   return 1 - smoothstep(0, 0.25, pt.t);
 }
 
-/** `object-fit: cover` + `object-position: focusX focusY` placement of a frame. */
-export function coverRect(frame: FrameSpec, width: number, height: number) {
-  const scale = Math.max(width / frame.width, height / frame.height);
+function placeRect(
+  frame: FrameSpec,
+  width: number,
+  height: number,
+  scale: number,
+) {
   const w = frame.width * scale;
   const h = frame.height * scale;
   return {
@@ -108,4 +138,24 @@ export function coverRect(frame: FrameSpec, width: number, height: number) {
     h,
     scale,
   };
+}
+
+/** `object-fit: cover` + `object-position: focusX focusY` placement of a frame. */
+export function coverRect(frame: FrameSpec, width: number, height: number) {
+  return placeRect(
+    frame,
+    width,
+    height,
+    Math.max(width / frame.width, height / frame.height),
+  );
+}
+
+/** `object-fit: contain` placement, used for tall cutout photos. */
+export function containRect(frame: FrameSpec, width: number, height: number) {
+  return placeRect(
+    frame,
+    width,
+    height,
+    Math.min(width / frame.width, height / frame.height),
+  );
 }

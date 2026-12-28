@@ -1,5 +1,8 @@
 import Image from "next/image";
 import { FRAME, type Scene } from "./scenes";
+import { AlbumMarksStatic } from "./AlbumMarks";
+import { TeamMarksStatic } from "./TeamMarks";
+import { TechMarksStatic } from "./TechMarks";
 
 function posterOf(scene: Scene) {
   if (scene.poster) return scene.poster;
@@ -49,6 +52,9 @@ export default function StoryFallback({ scenes }: { scenes: Scene[] }) {
                   <span aria-hidden="true">&rarr;</span>
                 </a>
               )}
+              {scene.id === "football" && <TeamMarksStatic />}
+              {scene.id === "music" && <AlbumMarksStatic />}
+              {scene.id === "code" && <TechMarksStatic />}
             </div>
             {poster && (
               <Image

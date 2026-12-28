@@ -155,7 +155,7 @@ export default function NavBar() {
     >
       <nav
         aria-label="Primary"
-        className="pointer-events-auto flex h-11 items-center rounded-full border border-foreground/10 bg-background/60 px-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.08)] backdrop-blur-md"
+        className="pointer-events-auto flex h-11 items-center rounded-full border border-foreground/10 bg-background/70 px-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.08)] backdrop-blur-md"
       >
         <Link
           href="#about"

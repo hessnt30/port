@@ -68,9 +68,79 @@ body {
   animation: story-scroll-hint 1.8s ease-in-out infinite;
 }
 
+@keyframes team-mark-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.team-mark-float {
+  animation: team-mark-float 4.6s ease-in-out infinite;
+}
+
+.team-mark-float-delayed {
+  animation: team-mark-float 5.2s ease-in-out 0.6s infinite;
+}
+
+@keyframes project-note-fall {
+  from {
+    transform: translateY(-30%);
+  }
+  to {
+    transform: translateY(280%);
+  }
+}
+
+@keyframes project-block-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes project-trade-swap {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(18px, 10px);
+  }
+}
+
+.project-note {
+  top: 0;
+  animation: project-note-fall 2.4s linear infinite;
+}
+
+.project-block {
+  animation: project-block-bob 2.8s ease-in-out infinite;
+}
+
+.project-trade {
+  animation: project-trade-swap 3.4s ease-in-out infinite;
+}
+
+.project-trade-delayed {
+  animation: project-trade-swap 3.4s ease-in-out 0.4s infinite reverse;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-hero-copy,
-  .story-scroll-hint {
+  .story-scroll-hint,
+  .team-mark-float,
+  .team-mark-float-delayed,
+  .project-note,
+  .project-block,
+  .project-trade,
+  .project-trade-delayed {
     animation: none;
   }
 }
