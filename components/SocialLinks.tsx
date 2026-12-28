@@ -28,6 +28,8 @@ const socials = [
   },
 ] as const;
 
+export const socialUrls = socials.map((social) => social.href);
+
 export default function SocialLinks({
   className = "",
 }: {
