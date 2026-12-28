@@ -132,6 +132,9 @@ export default function Home() {
           </div>
           <ContactForm />
         </div>
+        <footer className="absolute inset-x-0 bottom-3 z-10 text-center text-xs text-white/70">
+          &copy; {new Date().getFullYear()} Nicholas Hess
+        </footer>
       </section>
     </div>
   );
