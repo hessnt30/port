@@ -1,12 +1,12 @@
 import Image from "next/image";
-import { FRAME, type Scene } from "./scenes";
+import { smallFrame, type Scene } from "./scenes";
 import { AlbumMarksStatic } from "./AlbumMarks";
 import { TeamMarksStatic } from "./TeamMarks";
 import { TechMarksStatic } from "./TechMarks";
 
 function posterOf(scene: Scene) {
   if (scene.poster) return scene.poster;
-  return scene.kind === "frames" ? scene.idle.frames[0] : undefined;
+  return scene.kind === "frames" ? smallFrame(scene.idle.frames[0]) : undefined;
 }
 
 /** Static layout for visitors who prefer reduced motion: no pinning or scrubbing. */
@@ -60,10 +60,10 @@ export default function StoryFallback({ scenes }: { scenes: Scene[] }) {
               <Image
                 src={poster}
                 alt=""
-                width={FRAME.width}
-                height={FRAME.height}
+                width={576}
+                height={1024}
                 unoptimized
-                className="w-full"
+                className="h-auto w-full"
               />
             )}
           </article>

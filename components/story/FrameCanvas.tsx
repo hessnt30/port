@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { MotionValue } from "motion/react";
-import { FRAME, type Scene } from "./scenes";
+import { FRAME, smallFrame, type Scene } from "./scenes";
 import {
   IDLE_SETTLE,
   containRect,
@@ -16,36 +16,70 @@ import {
 
 type Frame = ImageBitmap | HTMLImageElement;
 type Layer = { url: string; alpha: number };
+type Tier = "sm" | "lg";
 
 const MAX_DPR = 2;
-const CONCURRENCY = 6;
+const MB = 1024 * 1024;
+/** Decoded pixels are 4 bytes each, so keep only nearby scenes in memory. */
+const BUDGET: Record<Tier, number> = { sm: 100 * MB, lg: 320 * MB };
+const CONCURRENCY: Record<Tier, number> = { sm: 3, lg: 4 };
+const FALLBACK_BYTES: Record<Tier, number> = {
+  sm: 576 * 1024 * 4,
+  lg: 1080 * 1920 * 4,
+};
 
-async function loadFrame(url: string): Promise<Frame> {
-  const img = new Image();
-  img.decoding = "async";
-  img.src = url;
-  await img.decode();
+async function fetchBlob(url: string) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Could not load ${url}`);
+  return response.blob();
+}
+
+async function decodeFrame(blob: Blob): Promise<Frame> {
   try {
-    return await createImageBitmap(img);
+    return await createImageBitmap(blob);
   } catch {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = URL.createObjectURL(blob);
+    try {
+      await img.decode();
+    } catch (error) {
+      URL.revokeObjectURL(img.src);
+      throw error;
+    }
     return img;
   }
 }
 
-/** Scene order, idle before transition, so whatever is on screen first loads first. */
-function loadOrder(scenes: Scene[]) {
-  const urls: string[] = [];
-  for (const scene of scenes) {
-    if (scene.kind !== "frames") continue;
-    urls.push(...scene.idle.frames, ...(scene.transition?.frames ?? []));
-  }
-  return [...new Set(urls)];
+function releaseFrame(frame: Frame) {
+  if ("close" in frame) frame.close();
+  else URL.revokeObjectURL(frame.src);
+}
+
+function sceneFrames(scene: Scene | undefined) {
+  if (scene?.kind !== "frames") return [];
+  return [
+    ...new Set([
+      ...scene.idle.frames,
+      ...(scene.idle.settleTo ? [scene.idle.settleTo] : []),
+      ...(scene.transition?.frames ?? []),
+    ]),
+  ];
 }
 
 function frameSize(frame: Frame) {
   return "naturalWidth" in frame
     ? { width: frame.naturalWidth, height: frame.naturalHeight }
     : { width: frame.width, height: frame.height };
+}
+
+function pickTier(width: number, height: number): Tier {
+  const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  const memory = (navigator as Navigator & { deviceMemory?: number })
+    .deviceMemory;
+  if (width < 768 || touch || (memory != null && memory <= 4)) return "sm";
+  return height * dpr <= 1100 ? "sm" : "lg";
 }
 
 function idleLayers(
@@ -122,7 +156,10 @@ export default function FrameCanvas({
     if (!canvas || !ctx) return;
 
     const cache = new Map<string, Frame>();
-    const order = loadOrder(scenes);
+    const blobs = new Map<string, Promise<Blob>>();
+    const loading = new Set<string>();
+    const failed = new Set<string>();
+    const byScene = scenes.map(sceneFrames);
     const sequenceOf = new Map<string, string[]>();
     for (const scene of scenes) {
       if (scene.kind !== "frames") continue;
@@ -138,21 +175,134 @@ export default function FrameCanvas({
     let height = 0;
     let introScene = -1;
     let introStart = 0;
+    let tier: Tier = "sm";
+    let generation = 0;
+    let frameBytes = FALLBACK_BYTES.sm;
+    let wanted: string[] = [];
+    let wantedSet = new Set<string>();
+    let windowKey = "";
+    let shown: string[] = [];
+
+    const blobFor = (url: string) => {
+      let blob = blobs.get(url);
+      if (!blob) {
+        blob = fetchBlob(tier === "sm" ? smallFrame(url) : url);
+        blobs.set(url, blob);
+        blob.catch(() => {
+          if (blobs.get(url) === blob) blobs.delete(url);
+        });
+      }
+      return blob;
+    };
+
+    const clearCache = () => {
+      for (const frame of cache.values()) releaseFrame(frame);
+      cache.clear();
+      shown = [];
+    };
+
+    const pump = () => {
+      if (cancelled) return;
+      for (const url of wanted) {
+        if (loading.size >= CONCURRENCY[tier]) return;
+        if (cache.has(url) || loading.has(url) || failed.has(url)) continue;
+        loading.add(url);
+        const started = generation;
+        blobFor(url)
+          .then(decodeFrame)
+          .then((frame) => {
+            if (cancelled || started !== generation || !wantedSet.has(url)) {
+              releaseFrame(frame);
+              return;
+            }
+            const size = frameSize(frame);
+            frameBytes = Math.max(1, size.width * size.height * 4);
+            cache.set(url, frame);
+          })
+          .catch(() => {
+            // A missing frame falls back to its neighbours.
+            if (started === generation) failed.add(url);
+          })
+          .finally(() => {
+            if (started !== generation) return;
+            loading.delete(url);
+            pump();
+          });
+      }
+    };
+
+    const evict = () => {
+      for (const [url, frame] of cache) {
+        if (wantedSet.has(url) || shown.includes(url)) continue;
+        releaseFrame(frame);
+        cache.delete(url);
+      }
+    };
+
+    const updateWindow = (pt: StoryPoint, layers: Layer[]) => {
+      const anchor = layers[0]?.url ?? "";
+      const key = `${pt.scene}|${pt.phase}|${anchor}|${frameBytes}`;
+      if (key === windowKey) return;
+      windowKey = key;
+
+      const current = byScene[pt.scene];
+      const at = Math.max(0, current.indexOf(anchor));
+      const nearest = current
+        .map((url, index) => ({ url, distance: Math.abs(index - at) }))
+        .sort((a, b) => a.distance - b.distance)
+        .map((item) => item.url);
+
+      const nextScene = scenes[pt.scene + 1];
+      const next =
+        nextScene?.kind === "model"
+          ? (byScene[pt.scene + 2] ?? []).slice(0, 1)
+          : (byScene[pt.scene + 1] ?? []);
+      const prevScene = scenes[pt.scene - 1];
+      const prev =
+        prevScene?.kind === "model"
+          ? [...(byScene[pt.scene - 2] ?? [])].reverse()
+          : [...(byScene[pt.scene - 1] ?? [])].reverse();
+
+      const limit = Math.max(
+        layers.length,
+        Math.floor(BUDGET[tier] / frameBytes),
+      );
+      const ordered = [
+        ...layers.map((layer) => layer.url),
+        ...nearest,
+        ...next,
+        ...prev,
+      ];
+      wanted = [...new Set(ordered)].slice(0, limit);
+      wantedSet = new Set(wanted);
+      evict();
+      pump();
+    };
 
     // Falls back to the nearest loaded frame of the same sequence while frames stream in.
     const source = (url: string) => {
       const hit = cache.get(url);
       if (hit) return { frame: hit, url };
       const list = sequenceOf.get(url);
-      if (!list) return null;
-      const at = list.indexOf(url);
-      for (let d = 1; d < list.length; d++) {
-        for (const i of [at - d, at + d]) {
-          const near = list[i] && cache.get(list[i]);
-          if (near) return { frame: near, url: list[i] };
+      if (list) {
+        const at = list.indexOf(url);
+        for (let d = 1; d < list.length; d++) {
+          for (const i of [at - d, at + d]) {
+            const near = list[i] && cache.get(list[i]);
+            if (near) return { frame: near, url: list[i] };
+          }
         }
       }
-      return null;
+      const held = shown[0] && cache.get(shown[0]);
+      return held ? { frame: held, url: shown[0] } : null;
+    };
+
+    // Download the compressed files in the background so later scenes decode quickly.
+    const prefetch = async (started: number) => {
+      for (const url of byScene.flat()) {
+        if (cancelled || started !== generation) return;
+        await blobFor(url).catch(() => undefined);
+      }
     };
 
     const resize = () => {
@@ -164,10 +314,27 @@ export default function FrameCanvas({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.imageSmoothingQuality = "high";
       lastKey = "";
+
+      if (!width || !height) return;
+      const nextTier = pickTier(width, height);
+      if (generation > 0 && nextTier === tier) return;
+      generation += 1;
+      tier = nextTier;
+      frameBytes = FALLBACK_BYTES[tier];
+      clearCache();
+      blobs.clear();
+      loading.clear();
+      failed.clear();
+      wanted = [];
+      wantedSet = new Set();
+      windowKey = "";
+      const started = generation;
+      window.setTimeout(() => void prefetch(started), 800);
     };
 
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw);
+      if (!generation) return;
       const pt = resolve(progress.get(), scenes);
       const scene = scenes[pt.scene];
       const wantsIntro =
@@ -181,7 +348,9 @@ export default function FrameCanvas({
         introScene = -1;
       }
       const introElapsed = wantsIntro ? (now - introStart) / 1000 : null;
-      const layers = pickLayers(pt, scenes, now / 1000, introElapsed)
+      const picked = pickLayers(pt, scenes, now / 1000, introElapsed);
+      updateWindow(pt, picked);
+      const layers = picked
         .map((layer) => ({ ...layer, src: source(layer.url) }))
         .filter((layer) => layer.src && layer.alpha > 0.002);
 
@@ -211,36 +380,21 @@ export default function FrameCanvas({
         ctx.drawImage(layer.src!.frame, rect.x, rect.y, rect.w, rect.h);
       }
       ctx.globalAlpha = 1;
-    };
-
-    const load = async () => {
-      let next = 0;
-      const worker = async () => {
-        while (!cancelled && next < order.length) {
-          const url = order[next++];
-          try {
-            cache.set(url, await loadFrame(url));
-          } catch {
-            // A missing frame falls back to its neighbours.
-          }
-        }
-      };
-      await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+      shown = layers.map((layer) => layer.src!.url);
+      evict();
     };
 
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
     resize();
-    load();
     raf = requestAnimationFrame(draw);
 
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
       observer.disconnect();
-      for (const frame of cache.values()) {
-        if ("close" in frame) frame.close();
-      }
+      clearCache();
+      blobs.clear();
     };
   }, [progress, scenes]);
 

@@ -57,10 +57,15 @@ export const FRAME: FrameSpec = {
 /** Scroll distance per scene, in viewport heights. */
 export const SLICE_VH = 150;
 
+/** Lower-resolution copy of a story frame, used on phones. */
+export function smallFrame(url: string) {
+  return url.replace("/story/web/lg/", "/story/web/sm/");
+}
+
 function finalFrames(dir: string, count: number) {
   return Array.from(
     { length: count },
-    (_, i) => `/story/final/${dir}/${i + 1}.png`,
+    (_, i) => `/story/web/lg/${dir}/${i + 1}.webp`,
   );
 }
 
@@ -70,9 +75,9 @@ export const scenes: Scene[] = [
     kind: "frames",
     idle: {
       frames: [
-        "/story/final/wave/1.png",
-        "/story/final/wave/2.png",
-        "/story/final/wave/3.png",
+        "/story/web/lg/wave/1.webp",
+        "/story/web/lg/wave/2.webp",
+        "/story/web/lg/wave/3.webp",
       ],
       fps: 5,
     },
@@ -91,7 +96,7 @@ export const scenes: Scene[] = [
     id: "football",
     kind: "frames",
     idle: {
-      frames: ["/story/final/hold/1.png", "/story/final/hold/2.png"],
+      frames: ["/story/web/lg/hold/1.webp", "/story/web/lg/hold/2.webp"],
       fps: 1.6,
     },
     transition: {
@@ -126,7 +131,7 @@ export const scenes: Scene[] = [
     transition: {
       frames: Array.from(
         { length: 10 },
-        (_, i) => `/story/final/guitar/${10 - i}.png`,
+        (_, i) => `/story/web/lg/guitar/${10 - i}.webp`,
       ),
     },
     copy: {
