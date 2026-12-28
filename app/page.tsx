@@ -50,7 +50,39 @@ export default function Home() {
         id="projects"
         className="relative flex min-h-screen flex-col px-6 pt-[calc(var(--nav-offset)+1.5rem)] pb-8"
       >
-        <div className="absolute inset-0 z-0 overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-0 overflow-clip bg-neutral-900 md:hidden"
+        >
+          <div className="sticky top-0 h-svh overflow-hidden">
+            <Image
+              src="/projects_bg1.PNG"
+              alt=""
+              fill
+              sizes="100vw"
+              className="scale-125 object-cover blur-2xl brightness-75"
+            />
+            <div className="absolute -top-2 left-1/2 aspect-[1206/792] w-[max(calc(100%+1rem),min(150%,calc(60svh*1.52)))] -translate-x-1/2 [mask-image:linear-gradient(to_bottom,black_60%,transparent)]">
+              <Image
+                src="/projects_bg1.PNG"
+                alt=""
+                fill
+                sizes="150vw"
+                className="object-cover blur-[2px]"
+              />
+            </div>
+            <div className="absolute -right-2 -bottom-2 aspect-[1206/792] w-[max(calc(100%+1rem),min(150%,calc(60svh*1.52)))] [mask-image:linear-gradient(to_top,black_55%,transparent)]">
+              <Image
+                src="/projects_bg1.PNG"
+                alt=""
+                fill
+                sizes="150vw"
+                className="object-cover blur-[2px]"
+              />
+            </div>
+          </div>
+        </div>
+        <div className="absolute inset-0 z-0 hidden overflow-hidden md:block">
           <div className="absolute -bottom-6 -left-6 -right-6 -top-6">
             <Image
               src="/projects_bg1.PNG"
