@@ -6,6 +6,14 @@ import ScrollStory from "@/components/story/ScrollStory";
 
 const projects = [
   {
+    name: "BlockOps",
+    href: "https://blockops.nick-hess.com/",
+    host: "blockops.nick-hess.com",
+    description:
+      "A self-hosted web console for Minecraft servers. Check on players, restart the server, and read logs from the browser.",
+    preview: "blockops",
+  },
+  {
     name: "QR Code Generator",
     href: "https://qr.nick-hess.com/",
     host: "qr.nick-hess.com",
@@ -17,27 +25,17 @@ const projects = [
   },
   {
     name: "PiHero",
-    href: "https://pihero.nick-hess.com/",
-    host: "pihero.nick-hess.com",
     description:
       "A guitar hero clone made for on-the-go playing with friends. It runs on a Raspberry Pi and uses USB controllers to play. It works with guitars and drums.",
     preview: "pihero",
-  },
-  {
-    name: "BlockOps",
-    href: "https://blockops.nick-hess.com/",
-    host: "blockops.nick-hess.com",
-    description:
-      "I've always enjoyed hosting my own Minecraft servers, so I built a web interface to manage them. It's a work in progress, but it's a fun way to manage my servers. I use it with TailScale to access my server from anywhere.",
-    preview: "blockops",
+    comingSoon: true,
   },
   {
     name: "Fantasy Football Trade Analyzer",
-    href: "https://fantasy.nick-hess.com/",
-    host: "fantasy.nick-hess.com",
     description:
       "As a newby to fantasy football, I want to make sure I'm not getting fleeced in my trades. I built a tool to help me analyze them.",
     preview: "fantasy",
+    comingSoon: true,
   },
 ] as const;
 

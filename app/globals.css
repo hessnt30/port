@@ -95,13 +95,13 @@ body {
   }
 }
 
-@keyframes project-block-bob {
+@keyframes project-blockops-online {
   0%,
   100% {
-    transform: translateY(0);
+    opacity: 1;
   }
   50% {
-    transform: translateY(-5px);
+    opacity: 0.55;
   }
 }
 
@@ -120,8 +120,16 @@ body {
   animation: project-note-fall 2.4s linear infinite;
 }
 
-.project-block {
-  animation: project-block-bob 2.8s ease-in-out infinite;
+.project-blockops-online {
+  animation: project-blockops-online 2.2s ease-in-out infinite;
+}
+
+.project-construction {
+  background: repeating-linear-gradient(
+    -45deg,
+    #f5c518 0 12px,
+    #1a1a1a 12px 24px
+  );
 }
 
 .project-trade {
@@ -138,7 +146,7 @@ body {
   .team-mark-float,
   .team-mark-float-delayed,
   .project-note,
-  .project-block,
+  .project-blockops-online,
   .project-trade,
   .project-trade-delayed {
     animation: none;
